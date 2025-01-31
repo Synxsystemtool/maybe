@@ -36,6 +36,8 @@ class Demo::Generator
       create_car_and_loan!
       create_other_accounts!
 
+      create_transfer_transactions!
+
       puts "accounts created"
       puts "Demo data loaded successfully!"
     end
@@ -49,12 +51,14 @@ class Demo::Generator
       family_id = "d99e3c6e-d513-4452-8f24-dc263f8528c0" # deterministic demo id
 
       family = Family.find_by(id: family_id)
+      Transfer.destroy_all
       family.destroy! if family
 
       Family.create!(id: family_id, name: "Demo Family", stripe_subscription_status: "active").tap(&:reload)
     end
 
     def clear_data!
+      Transfer.destroy_all
       InviteCode.destroy_all
       User.find_by_email("user@maybe.local")&.destroy
       ExchangeRate.destroy_all
@@ -83,13 +87,12 @@ class Demo::Generator
     end
 
     def create_categories!
-      categories = [ "Income", "Food & Drink", "Entertainment", "Travel",
-                    "Personal Care", "General Services", "Auto & Transport",
-                    "Rent & Utilities", "Home Improvement", "Shopping" ]
+      family.categories.bootstrap_defaults
 
-      categories.each do |category|
-        family.categories.create!(name: category, color: COLORS.sample)
-      end
+      food = family.categories.find_by(name: "Food & Drink")
+      family.categories.create!(name: "Restaurants", parent: food, color: COLORS.sample, classification: "expense")
+      family.categories.create!(name: "Groceries", parent: food, color: COLORS.sample, classification: "expense")
+      family.categories.create!(name: "Alcohol & Bars", parent: food, color: COLORS.sample, classification: "expense")
     end
 
     def create_merchants!
@@ -107,8 +110,7 @@ class Demo::Generator
         accountable: CreditCard.new,
         name: "Chase Credit Card",
         balance: 2300,
-        currency: "USD",
-        institution: family.institutions.find_or_create_by(name: "Chase")
+        currency: "USD"
 
       50.times do
         merchant = random_family_record(Merchant)
@@ -134,8 +136,7 @@ class Demo::Generator
         accountable: Depository.new,
         name: "Chase Checking",
         balance: 15000,
-        currency: "USD",
-        institution: family.institutions.find_or_create_by(name: "Chase")
+        currency: "USD"
 
       10.times do
         create_transaction! \
@@ -159,8 +160,7 @@ class Demo::Generator
         name: "Demo Savings",
         balance: 40000,
         currency: "USD",
-        subtype: "savings",
-        institution: family.institutions.find_or_create_by(name: "Chase")
+        subtype: "savings"
 
       income_category = categories.find { |c| c.name == "Income" }
       income_tag = tags.find { |t| t.name == "Emergency Fund" }
@@ -173,6 +173,40 @@ class Demo::Generator
           category: income_category,
           name: "Income"
       end
+    end
+
+    def create_transfer_transactions!
+      checking = family.accounts.find_by(name: "Chase Checking")
+      credit_card = family.accounts.find_by(name: "Chase Credit Card")
+      investment = family.accounts.find_by(name: "Robinhood")
+
+      create_transaction!(
+        account: checking,
+        date: 1.day.ago.to_date,
+        amount: 100,
+        name: "Credit Card Payment"
+      )
+
+      create_transaction!(
+        account: credit_card,
+        date: 1.day.ago.to_date,
+        amount: -100,
+        name: "Credit Card Payment"
+      )
+
+      create_transaction!(
+        account: checking,
+        date: 3.days.ago.to_date,
+        amount: 500,
+        name: "Transfer to investment"
+      )
+
+      create_transaction!(
+        account: investment,
+        date: 2.days.ago.to_date,
+        amount: -500,
+        name: "Transfer from checking"
+      )
     end
 
     def load_securities!
@@ -208,8 +242,7 @@ class Demo::Generator
         accountable: Investment.new,
         name: "Robinhood",
         balance: 100000,
-        currency: "USD",
-        institution: family.institutions.find_or_create_by(name: "Robinhood")
+        currency: "USD"
 
       aapl = Security.find_by(ticker: "AAPL")
       tm = Security.find_by(ticker: "TM")
@@ -307,6 +340,7 @@ class Demo::Generator
         date: date,
         amount: amount,
         currency: "USD",
+        name: "Balance update",
         entryable: Account::Valuation.new
     end
 
@@ -322,17 +356,17 @@ class Demo::Generator
         "McDonald's" => "Food & Drink",
         "Target" => "Shopping",
         "Costco" => "Food & Drink",
-        "Home Depot" => "Home Improvement",
-        "Shell" => "Auto & Transport",
+        "Home Depot" => "Housing",
+        "Shell" => "Transportation",
         "Whole Foods" => "Food & Drink",
-        "Walgreens" => "Personal Care",
+        "Walgreens" => "Healthcare",
         "Nike" => "Shopping",
-        "Uber" => "Auto & Transport",
-        "Netflix" => "Entertainment",
-        "Spotify" => "Entertainment",
-        "Delta Airlines" => "Travel",
-        "Airbnb" => "Travel",
-        "Sephora" => "Personal Care"
+        "Uber" => "Transportation",
+        "Netflix" => "Subscriptions",
+        "Spotify" => "Subscriptions",
+        "Delta Airlines" => "Transportation",
+        "Airbnb" => "Housing",
+        "Sephora" => "Shopping"
       }
 
       categories.find { |c| c.name == mapping[merchant.name] }

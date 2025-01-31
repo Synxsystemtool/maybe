@@ -1,12 +1,8 @@
 ---
 en:
   credit_cards:
-    create:
-      success: Credit card account created
     edit:
       edit: Edit %{account}
-    destroy:
-      success: Credit card account deleted
     form:
       annual_fee: Annual fee
       annual_fee_placeholder: '99'
@@ -27,5 +23,3 @@ en:
       expiration_date: Expiration Date
       minimum_payment: Minimum Payment
       unknown: Unknown
-    update:
-      success: Credit card account updated

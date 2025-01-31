@@ -43,13 +43,10 @@ class Account::EntryTest < ActiveSupport::TestCase
   end
 
   test "triggers sync with correct start date when transaction deleted" do
-    current_entry = create_transaction(date: 1.day.ago.to_date)
-    prior_entry = create_transaction(date: current_entry.date - 1.day)
+    @entry.destroy!
 
-    current_entry.destroy!
-
-    current_entry.account.expects(:sync_later).with(start_date: prior_entry.date)
-    current_entry.sync_account_later
+    @entry.account.expects(:sync_later).with(start_date: nil)
+    @entry.sync_account_later
   end
 
   test "can search entries" do
@@ -65,10 +62,6 @@ class Account::EntryTest < ActiveSupport::TestCase
     params = { search: "a" }
 
     assert_equal 2, family.entries.search(params).size
-
-    params = params.merge(categories: [ category.name ], merchants: [ merchant.name ]) # transaction specific search param
-
-    assert_equal 1, family.entries.search(params).size
 
     params = { search: "%" }
     assert_equal 0, family.entries.search(params).size
@@ -92,11 +85,5 @@ class Account::EntryTest < ActiveSupport::TestCase
     create_transaction(account: account, amount: 500) # income, will be ignored
 
     assert_equal Money.new(-200), family.entries.income_total("USD")
-  end
-
-  # See: https://github.com/maybe-finance/maybe/wiki/vision#signage-of-money
-  test "transactions with negative amounts are inflows, positive amounts are outflows to an account" do
-    assert create_transaction(amount: -10).inflow?
-    assert create_transaction(amount: 10).outflow?
   end
 end

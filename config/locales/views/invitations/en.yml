@@ -1,14 +1,19 @@
+---
 en:
   invitations:
     create:
-      success: "Invitation sent successfully"
-      failure: "Could not send invitation"
+      failure: Could not send invitation
+      success: Invitation sent successfully
+    destroy:
+      not_authorized: You are not authorized to manage invitations.
+      success: Invitation was successfully removed.
+      failure: There was a problem removing the invitation.
     new:
-      title: Invite Someone
-      subtitle: Send an invitation to join your family account on Maybe
-      email_placeholder: Enter email address
       email_label: Email Address
-      role_member: Member
+      email_placeholder: Enter email address
       role_admin: Administrator
       role_label: Role
+      role_member: Member
       submit: Send Invitation
+      subtitle: Send an invitation to join your family account on Maybe
+      title: Invite Someone

@@ -1,12 +1,8 @@
 ---
 en:
   properties:
-    create:
-      success: Property account created
     edit:
       edit: Edit %{account}
-    destroy:
-      success: Property account deleted
     form:
       address_line1: Street address
       address_line1_placeholder: 123 Main St
@@ -34,5 +30,3 @@ en:
       trend: Trend
       unknown: Unknown
       year_built: Year Built
-    update:
-      success: Property account updated
